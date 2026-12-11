@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PLOT — 오늘 동네 코스 플래너</title>
+  <meta name="description" content="성수·연남·을지로·한남 등 만날 동네만 고르면 15초 만에 AI 데이트 코스와 반경 300m 플랜 B 2곳까지 지도 위에 그리는 코스 플래너." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#F7F6F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PLOT" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+
+  <link rel="preconnect" href="https://basemaps.cartocdn.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://*.cartocdn.com; connect-src 'self' https://*.cartocdn.com https://nominatim.openstreetmap.org https://router.project-osrm.org https://generativelanguage.googleapis.com https://api.openai.com https://*.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
+
+  <link rel="stylesheet" href="vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/app.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Map canvas -->
+    <main class="map-stage" aria-label="코스 지도">
+      <div id="map" class="map-canvas"></div>
+      <div id="map-fallback-banner" class="map-fallback-banner" hidden>
+        오프라인 또는 타일 연결 제한 · 좌표 기반 직선/도식 뷰로 표시 중
+      </div>
+
+      <!-- Top Floating Editorial Header -->
+      <header class="floating-header" id="floating-header">
+        <div class="header-left">
+          <button type="button" class="brand-pill" id="btn-home-logo" aria-label="PLOT 홈">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span class="brand-word">PLOT</span>
+          </button>
+          <span class="course-badge" id="header-badge" hidden></span>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="hdr-btn" id="btn-new-course" aria-label="내 조건으로 새로 짜기">
+            <span>새 코스</span>
+          </button>
+          <button type="button" class="hdr-icon-btn" id="btn-theme-toggle" aria-label="낮/밤 테마 전환" title="낮/밤 테마 전환">
+            <span id="theme-icon" aria-hidden="true">☾</span>
+          </button>
+          <button type="button" class="hdr-icon-btn" id="btn-share-open" aria-label="공유 카드 만들기" title="공유 카드" hidden>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <polyline points="16 6 12 2 8 6"/>
+              <line x1="12" y1="2" x2="12" y2="15"/>
+            </svg>
+          </button>
+          <button type="button" class="hdr-icon-btn" id="btn-settings-open" aria-label="설정 및 API 키" title="설정">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Map Camera Helpers -->
+      <div class="map-controls" id="map-controls">
+        <button type="button" class="map-ctrl-btn" id="btn-fit-course" aria-label="전체 동선 보기" title="전체 동선 보기" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- Desktop Left Editorial Panel / Mobile Bottom Overlay Container -->
+    <aside class="sheet-rail" id="sheet-rail">
+      <!-- Main Home Hub -->
+      <section id="home-root" class="home-layer" aria-label="PLOT 메인 홈" hidden></section>
+
+      <!-- 5-Step Wizard Layer -->
+      <section id="wizard-root" class="wizard-layer" aria-label="코스 조건 위저드" hidden></section>
+
+      <!-- Side Feature: Restaurant & Cafe Akinator -->
+      <section id="pick-root" class="pick-layer" aria-label="식당·카페 아키네이터" hidden></section>
+
+      <!-- 3-Snap Course Timeline Sheet -->
+      <section id="timeline-root" class="timeline-sheet" data-snap="half" aria-label="코스 타임라인" hidden></section>
+    </aside>
+
+    <!-- Clipboard Auto-Detected Toast -->
+    <div id="clipboard-toast" class="clipboard-toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- General Status Toast -->
+    <div id="toast-bar" class="toast-bar" role="status" aria-live="polite" hidden></div>
+
+    <!-- Modal Hosts -->
+    <div id="modal-root" class="modal-root" hidden></div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

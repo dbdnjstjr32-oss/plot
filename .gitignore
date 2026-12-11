@@ -1,0 +1,16 @@
+node_modules/
+www/
+.DS_Store
+Thumbs.db
+PLOT-*.apk
+
+# Android build & signing secrets (NEVER commit release keystores)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/*.jks
+android/*.keystore
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json

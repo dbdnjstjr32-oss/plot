@@ -1,0 +1,21 @@
+{
+  "name": "plot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PLOT — 동네 데이트·약속 코스 플래너 (Capacitor Android)",
+  "scripts": {
+    "dev": "python3 dev-server.py",
+    "build": "node scripts/sync-www.mjs",
+    "sync": "node scripts/sync-www.mjs && npx cap sync android",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.5.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.5.1",
+    "@capacitor/core": "^8.5.1",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/share": "^8.0.3"
+  }
+}
