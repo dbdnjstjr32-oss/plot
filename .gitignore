@@ -1,5 +1,7 @@
 node_modules/
 www/
+dist-ait/
+*.ait
 .DS_Store
 Thumbs.db
 PLOT-*.apk

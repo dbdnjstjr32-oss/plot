@@ -12,6 +12,7 @@ import { generateWithByok } from '../ai/byok-client.js';
 import { resolveAreaCenter } from '../geo/geocoder.js';
 import { radiusToZoom } from './home-view.js';
 import { triggerLayerEnter, getStepTransitionClass } from './transitions.js';
+import { copyTextSafe, getCurrentPositionSmart } from '../platform/toss-bridge.js';
 
 const RECOMMENDED_DISTRICTS = DISTRICTS.slice(0, 3);
 
@@ -200,8 +201,7 @@ export function createWizardView({ rootEl, store, mapController, onCourseReady, 
       type: 'button',
       text: 'GPS',
       onClick: () => {
-        if (!navigator.geolocation) return onToast('이 브라우저에서 위치 기능을 지원하지 않아요.');
-        navigator.geolocation.getCurrentPosition(
+        getCurrentPositionSmart(
           (pos) => {
             const center = { lat: pos.coords.latitude, lng: pos.coords.longitude };
             areaQuery = '내 주변 상권';
@@ -524,12 +524,12 @@ export function createWizardView({ rootEl, store, mapController, onCourseReady, 
       type: 'button',
       text: promptCopied ? '✓ 프롬프트 복사됨 · 아래 AI에 붙여넣기' : '코스 프롬프트 복사하기',
       onClick: async () => {
-        try {
-          await navigator.clipboard.writeText(promptText);
+        const ok = await copyTextSafe(promptText);
+        if (ok) {
           promptCopied = true;
           onToast('프롬프트를 복사했어요! AI 답변을 붙여넣으면 바로 그려져요.');
           render();
-        } catch {
+        } else {
           onToast('클립보드 복사에 실패했어요. 수동 복사를 이용해 주세요.');
         }
       },

@@ -10,6 +10,7 @@ import { openShareModal } from './ui/share-modal.js';
 import { openSettingsModal } from './ui/settings-modal.js';
 import { geocodeCoursePlaces, geocodePickCandidates } from './geo/geocoder.js';
 import { triggerLayerEnter, openModalWithMotion, closeModalWithMotion } from './ui/transitions.js';
+import { initTossMiniApp, isTossMiniApp } from './platform/toss-bridge.js';
 import { hasPlotSignature } from './ai/course-parser.js';
 import { hasPickSignature } from './ai/pick-parser.js';
 
@@ -316,6 +317,7 @@ document.addEventListener('visibilitychange', () => {
 
 // 부팅
 (async function boot() {
+  initTossMiniApp({ store, closeModal: () => closeModalWithMotion(modalRoot) });
   const initial = store.getState();
   syncChrome(initial);
   homeView.render();
@@ -329,7 +331,7 @@ document.addEventListener('visibilitychange', () => {
   store.refreshRoutes();
 
   if ('serviceWorker' in navigator) {
-    if (window.Capacitor?.isNativePlatform?.()) {
+    if (window.Capacitor?.isNativePlatform?.() || isTossMiniApp()) {
       navigator.serviceWorker.getRegistrations()
         .then((regs) => regs.forEach((r) => r.unregister()))
         .catch(() => {});

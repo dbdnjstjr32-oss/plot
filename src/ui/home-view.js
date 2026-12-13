@@ -24,7 +24,8 @@ export function createHomeView({ rootEl, store, mapController, onInstallRequest 
   function isStandaloneApp() {
     if (typeof window === 'undefined') return true;
     return Boolean(
-      window.Capacitor?.isNativePlatform?.() ||
+      window.ReactNativeWebView != null ||
+        window.Capacitor?.isNativePlatform?.() ||
         window.matchMedia?.('(display-mode: standalone)')?.matches ||
         window.navigator?.standalone
     );

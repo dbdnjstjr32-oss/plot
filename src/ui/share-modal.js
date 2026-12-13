@@ -1,6 +1,7 @@
-// 4:5 에디토리얼 공유 포스터 모달 + 16:10 핀 합성 PNG + Capacitor 네이티브 저장/공유 + 네이버지도 링크 복사.
+// 4:5 에디토리얼 공유 포스터 모달 + 16:10 핀 합성 PNG + Capacitor/Toss 네이티브 저장/공유 + 네이버지도 링크 복사.
 
 import { openModalWithMotion, closeModalWithMotion } from './transitions.js';
+import { copyTextSafe, isTossMiniApp, saveBase64ImageInToss } from '../platform/toss-bridge.js';
 
 function formatWon(n) {
   const num = Number(n) || 0;
@@ -128,13 +129,17 @@ export function buildKakaoShareText(course, metrics) {
 }
 
 async function saveOrShareNativeImage(dataUrl, title) {
+  const fileName = `plot-course-${Date.now()}.png`;
+  if (isTossMiniApp()) {
+    const saved = await saveBase64ImageInToss(dataUrl, fileName);
+    if (saved) return 'saved';
+  }
   const cap = window.Capacitor;
   const fs = cap?.Plugins?.Filesystem;
   const share = cap?.Plugins?.Share;
   if (!cap?.isNativePlatform?.() || !fs || !share) return false;
 
   const base64 = dataUrl.split(',')[1];
-  const fileName = `plot-course-${Date.now()}.png`;
   const written = await fs.writeFile({
     path: fileName,
     data: base64,
@@ -146,7 +151,7 @@ async function saveOrShareNativeImage(dataUrl, title) {
     url: written.uri,
     dialogTitle: '코스 포스터 공유 또는 저장',
   });
-  return true;
+  return 'shared';
 }
 
 export async function openShareModal({ modalRoot, store, mapController, onToast }) {
@@ -211,6 +216,10 @@ export async function openShareModal({ modalRoot, store, mapController, onToast 
           try {
             const url = await renderPosterPng({ course, metrics, mapDataUrl, theme });
             const handledNative = await saveOrShareNativeImage(url, course.meta?.title);
+            if (handledNative === 'saved') {
+              onToast('4:5 코스 포스터 이미지를 기기에 저장했어요!');
+              return;
+            }
             if (handledNative) {
               onToast('코스 포스터 공유 시트를 열었어요!');
               return;
@@ -230,12 +239,8 @@ export async function openShareModal({ modalRoot, store, mapController, onToast 
         type: 'button',
         text: '텍스트+지도링크 복사',
         onClick: async () => {
-          try {
-            await navigator.clipboard.writeText(buildKakaoShareText(course, metrics));
-            onToast('카톡 공유용 코스와 네이버지도 링크를 복사했어요!');
-          } catch {
-            onToast('클립보드 복사에 실패했어요.');
-          }
+          const ok = await copyTextSafe(buildKakaoShareText(course, metrics));
+          onToast(ok ? '카톡 공유용 코스와 네이버지도 링크를 복사했어요!' : '클립보드 복사에 실패했어요.');
         },
       })
     )

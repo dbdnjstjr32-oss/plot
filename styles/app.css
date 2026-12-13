@@ -9,12 +9,17 @@ html, body {
   height: 100%;
   width: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+
+html.toss-shell, html.toss-shell body {
+  touch-action: pan-x pan-y;
 }
 
 button, input, textarea, select {
